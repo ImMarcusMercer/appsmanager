@@ -2,6 +2,12 @@
 
 Review date: December 5, 2026 (Asia/Manila).
 
+## Gmail SMTP follow-up
+
+Email delivery has subsequently changed from Resend to Gmail SMTP. Use `GMAIL_USER` and `GMAIL_APP_PASSWORD`; Resend settings below describe the earlier audit. Production/Preview delivery restrictions remain. Gmail does not provide Resend-style idempotency: a persisted `gmail-attempt:` marker prevents automatic replay after uncertain outcomes or crashed workers; only explicit SMTP rejections are eligible for automatic retry after a send attempt. Stable Message-ID values aid investigation but do not deduplicate delivery. Existing migrations 001 through 008 suffice. Current verification: 21 automated tests, typecheck and production build; actual Gmail acceptance and Supabase Auth SMTP still require account credentials and hosted tests. See the updated deployment guide.
+
+Live Supabase credentials were subsequently found in the example environment template. They were moved to ignored `.env.local` without overwriting existing local entries, and the example was cleared. Rotate the exposed server secret and review any copies; moving it does not revoke it.
+
 ## Outcome
 
 Completed a source, dependency, SQL-permission and local runtime security review and patched the confirmed issues below. Vercel configuration, environment validation, deployment exclusions and launch instructions are prepared. No critical vulnerability or admin authorization bypass was demonstrated. This does not certify the system free of vulnerabilities or establish the security of unconnected hosted services.

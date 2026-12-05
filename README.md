@@ -69,7 +69,7 @@ In local development, **Process email queue** stores messages in **Admin → Loc
 
 Withdrawal cancels queued jobs and flags granted Google Play access for manual removal. Messages already in flight may still arrive. Mark **Confirm removed** after removing access in Play Console. Website registration, an invitation, or a provider acceptance does not prove actual Play enrollment or delivery.
 
-Queue processing uses atomic claims, leases, bounded batches, frozen payloads, provider idempotency, five attempts, and backoff. Automated retries stop after 23 hours from first attempt to remain within the provider's idempotency window. Reconcile terminal failures with the provider before manual recovery; do not blindly generate a new job key.
+Queue processing uses atomic claims, leases, bounded batches, frozen payloads and Gmail SMTP over authenticated TLS. Pre-send failures and explicit SMTP rejections retry with backoff, up to five attempts and the existing 23-hour retry bound. Gmail has no provider idempotency guarantee. A durable attempt marker prevents automatic resending after an ambiguous timeout or worker crash; these jobs fail for operator review. A stable Message-ID helps reconciliation but does not guarantee deduplication. Check Gmail Sent and recipient delivery before manually recovering a failed job.
 
 ## Supabase and Vercel deployment
 
@@ -81,7 +81,7 @@ Queue processing uses atomic claims, leases, bounded batches, frozen payloads, p
 insert into public.admin_users(user_id) values ('AUTH-USER-UUID');
 ```
 
-4. Set `RESEND_API_KEY`, `EMAIL_FROM` (a verified sender that accepts replies), independent random `RATE_LIMIT_SECRET` and `CRON_SECRET` values of at least 32 characters, and both Turnstile keys. Set `EMAIL_DELIVERY_ENABLED=true` only for production delivery. Vercel Preview delivery is always blocked. Configure Turnstile for the site domain. Live public submissions fail closed without configured spam protection. The HTTPS site origin must match the actual browser origin. See `VERCEL-DEPLOYMENT.md` for the full environment list and Vercel's build-time validation.
+4. Set `GMAIL_USER` to your Gmail/Google Workspace address and `GMAIL_APP_PASSWORD` to a 16-character App Password (requires Google 2-Step Verification), independent random `RATE_LIMIT_SECRET` and `CRON_SECRET` values of at least 32 characters, and both Turnstile keys. Set `EMAIL_DELIVERY_ENABLED=true` only for production delivery. Vercel Preview delivery is always blocked. Configure Turnstile for the site domain. Live public submissions fail closed without configured spam protection. The HTTPS site origin must match the actual browser origin. See `VERCEL-DEPLOYMENT.md` for the full environment list and Vercel's build-time validation.
 5. Storage migration creates the private `app-images` bucket. Only server-side uploads are permitted. Images are served through `/media/:id`, which checks publication or administrator role before reading storage.
 6. Deploy to Vercel with production environment variables. Keep preview projects/credentials isolated from production. Never expose server secret keys through `NEXT_PUBLIC_` variables.
 7. For unattended emails, configure `CRON_SECRET` and a protected schedule for `/api/cron/invitations`, using `Authorization: Bearer <CRON_SECRET>`. Choose an interval supported by your Vercel plan and shorter than the 24-hour verification lifetime. No schedule is enabled automatically; the dashboard can also process batches manually.
@@ -107,6 +107,6 @@ npm run build
 
 Tests execute the SQL lifecycle and role permissions in PGlite, plus validation, CSV protection, and email templates. With the server stopped, run `npm run test:prepare` to provision a temporary test admin offline. Start the server, then `npm run test:smoke` checks signup, hidden admin pages/navigation, forged cookies/role headers, copied action identifiers, private endpoints, app creation, guest registration, verification, templates, CSV, image upload, draft-image privacy, sign-out, and sign-in over HTTP. It creates uniquely named test fixtures. Stop the server before running `npm run test:cleanup` to remove only those fixtures; then restart it. Smoke tests require default localhost port 3000 and no Supabase connection.
 
-Live Supabase, Resend, Turnstile, and Vercel integration must still be tested in a staging project. Delivery/bounce webhooks, optional community subscriptions, and feedback forms remain later work.
+Live Supabase, Gmail SMTP, Turnstile, and Vercel integration must still be tested in a staging project. Delivery/bounce webhooks, optional community subscriptions, and feedback forms remain later work.
 
 Additional security checks: `npx tsx scripts/audit-security.ts` checks nonce headers and unauthorized HTTP access while the dev server is running. `tests/security.test.ts` and `tests/security-database.test.ts` cover the audit regressions, including malformed cron headers, MFA age, quota separation, decoded-image validation, preserved registration links, retention, atomic audit rollback, and private RPC permissions.

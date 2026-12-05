@@ -20,8 +20,8 @@ export default function Privacy() {
       <h2>Service providers</h2>
       <p>
         In the hosted service, Supabase stores account and testing data, Vercel
-        hosts the site, Resend delivers email, and Cloudflare Turnstile helps
-        prevent abuse. Approved tester emails may be added to Google Play
+        hosts the site, Google Gmail delivers email, and Cloudflare Turnstile
+        helps prevent abuse. Approved tester emails may be added to Google Play
         testing lists. Local development stores data on this computer and keeps
         emails in a private outbox.
       </p>

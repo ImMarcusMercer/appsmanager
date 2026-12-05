@@ -38,15 +38,23 @@ Set these environment variables in Vercel before building:
 | `RATE_LIMIT_SECRET` | Different random secret, at least 32 characters. |
 | `OPERATOR_NAME` | Actual operator name, displayed in the privacy policy. |
 | `PRIVACY_CONTACT_EMAIL` | Working privacy contact. |
-| `RESEND_API_KEY` | Production Resend API key. Not required in Preview. |
-| `EMAIL_FROM` | Verified production sender, e.g. `FIND <hello@your-domain>`. |
-| `EMAIL_DELIVERY_ENABLED` | `true` in Production after sender setup; `false` in Preview. Preview delivery is blocked even if set to true. |
+| `GMAIL_USER` | Production Gmail or Google Workspace address. Not required in Preview. |
+| `GMAIL_APP_PASSWORD` | 16-character Google App Password; enable 2-Step Verification first. Not your regular Google password. Not required in Preview. |
+| `EMAIL_DELIVERY_ENABLED` | `true` in Production after Gmail setup; `false` in Preview. Preview delivery is blocked even if set to true. |
 
 Store server keys and secrets as Vercel **Secret** variables, scoped separately per environment, with production-value isolation where available. Never prefix a server secret with `NEXT_PUBLIC_`. Do not set `VERCEL` or `VERCEL_ENV` manually; Vercel supplies them. `TRUSTED_CLIENT_IP_HEADER` is unnecessary on Vercel.
 
 The Next.js configuration rejects missing/unsafe deployment settings before a Vercel build proceeds. `npm run deploy:check` performs the same checks against the current process environment without displaying values. A local build without hosted credentials remains supported; it does not establish cloud readiness. Next.js loads local `.env*` files itself; the standalone checker reads exported process variables.
 
 `.vercelignore` excludes private local files from uploads. Next.js tracing also excludes `.data/`, `.env*` and `.vercel/`; every build checks the generated trace manifests and fails if those paths are included. Do not deploy old prebuilt artifacts from before this patch.
+
+## Gmail setup
+
+Enable Google 2-Step Verification, then create an [App Password](https://myaccount.google.com/apppasswords) named FIND. Some account policies disable App Passwords; check your Google account/Workspace administrator if the option is unavailable. Store it as `GMAIL_APP_PASSWORD`; spaces in Google's grouped display are accepted and removed. Use the same address as `GMAIL_USER`. FIND sends as `FIND <GMAIL_USER>` through `smtp.gmail.com:465` with certificate-verified TLS. No custom domain or Resend account is required. Remove obsolete `RESEND_API_KEY` and `EMAIL_FROM` variables from Vercel.
+
+Supabase Auth sends account-confirmation messages separately from FIND's registration/invitation queue. To send those through Gmail too, configure Supabase Auth custom SMTP: host `smtp.gmail.com`, port `465`, username your Gmail address, password the App Password, sender email that same address, sender name FIND. Verify account-confirmation delivery separately.
+
+Gmail enforces account sending limits and can reject automated sign-ins. Monitor failed jobs and Gmail account security notices. Gmail SMTP has no idempotency key: uncertain delivery is held for review rather than automatically resent. Check Gmail Sent and the recipient before manually retrying. Never simply clear the `gmail-attempt:` marker on a job that might already have been sent. Existing migrations 001 through 008 remain sufficient; no schema migration is added for this change. Local development without Supabase still uses its outbox and sends no real mail.
 
 ## 3. Email scheduling — required before accepting registrations
 
@@ -80,3 +88,6 @@ Set `AUDIT_BASE_URL` to your deployed HTTPS origin and run `npm run security:htt
 - [Vercel cron authentication](https://vercel.com/docs/schedules/cron-jobs/manage-cron-jobs)
 - [Supabase API permissions](https://supabase.com/docs/guides/api/securing-your-api)
 - [Supabase Storage access control](https://supabase.com/docs/guides/storage/security/access-control)
+
+- [Google App Passwords](https://support.google.com/accounts/answer/185833)
+- [Supabase custom SMTP](https://supabase.com/docs/guides/auth/auth-smtp)

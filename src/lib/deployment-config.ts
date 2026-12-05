@@ -1,3 +1,4 @@
+import { gmailSettings } from "./gmail-config";
 type Environment = Record<string, string | undefined>;
 
 export function publicOrigin(value: string | undefined, local = false) {
@@ -43,7 +44,16 @@ export function deploymentIssues(env: Environment): string[] {
     "PRIVACY_CONTACT_EMAIL",
   ];
   if (env.VERCEL_ENV !== "preview")
-    required.push("RESEND_API_KEY", "EMAIL_FROM");
+    required.push("GMAIL_USER", "GMAIL_APP_PASSWORD");
+  if (env.VERCEL_ENV !== "preview") {
+    try {
+      gmailSettings(env);
+    } catch {
+      issues.push(
+        "Configure GMAIL_USER and a valid 16-character GMAIL_APP_PASSWORD.",
+      );
+    }
+  }
   for (const key of required)
     if (!env[key]?.trim()) issues.push(`${key} is required.`);
   for (const key of ["CRON_SECRET", "RATE_LIMIT_SECRET"]) {

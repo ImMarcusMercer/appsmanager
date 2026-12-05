@@ -22,8 +22,8 @@ const valid = {
   RATE_LIMIT_SECRET: "b".repeat(64),
   OPERATOR_NAME: "Test operator",
   PRIVACY_CONTACT_EMAIL: "privacy@example.com",
-  RESEND_API_KEY: "test",
-  EMAIL_FROM: "FIND <find@example.com>",
+  GMAIL_USER: "find@gmail.com",
+  GMAIL_APP_PASSWORD: "abcdefghijklmnop",
   EMAIL_DELIVERY_ENABLED: "true",
 };
 test("deployment preflight rejects missing protection, insecure origins and public server secrets", () => {
