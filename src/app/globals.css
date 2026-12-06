@@ -1882,7 +1882,7 @@ input::file-selector-button {
   font-size: 16px;
   line-height: 1.95;
 }
-.prose a {
+.prose a:not(.button) {
   color: var(--forest);
 }
 .prose .notice {
