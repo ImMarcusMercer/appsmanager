@@ -29,6 +29,7 @@ export function localDatabase() {
       "005_privacy_delete.sql",
       "006_admin_overview.sql",
       "008_least_privilege.sql",
+      "009_app_media_roles.sql",
     ]) {
       if (
         (
@@ -239,6 +240,7 @@ const rpcParameters: Record<string, string[]> = {
   finish_email_job: ["p_job", "p_lease", "p_provider"],
   consume_quota: ["p_key", "p_limit", "p_seconds"],
   admin_mutate: ["p_admin", "p_operation", "p_id", "p_data"],
+  admin_add_asset: ["p_admin", "p_app", "p_storage_path", "p_alt", "p_kind"],
   admin_export: ["p_admin", "p_app", "p_full"],
   transition_tester_secure: [
     "p_id",

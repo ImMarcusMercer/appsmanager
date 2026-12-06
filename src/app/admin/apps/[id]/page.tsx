@@ -5,9 +5,9 @@ import { db, requireAdminPage } from "@/lib/supabase";
 import { AppEditor } from "@/components/app-editor";
 import { TemplateEditor } from "@/components/template-editor";
 import { defaultTemplates } from "@/lib/email-templates";
-import { addImage, removeImage, saveTestingUrl } from "@/app/actions";
-import type { AppRecord } from "@/lib/domain";
-import { ConfirmAction } from "@/components/confirm-action";
+import { saveTestingUrl } from "@/app/actions";
+import type { AppRecord, AppAsset } from "@/lib/domain";
+import { AppMediaEditor } from "@/components/app-media-editor";
 export default async function EditApp({
   params,
   searchParams,
@@ -21,7 +21,7 @@ export default async function EditApp({
   const { notice } = await searchParams;
   const [app, images, templates, testing] = await Promise.all([
     db().from("apps").select("*").eq("id", id).single(),
-    db().from("app_assets").select("*").eq("app_id", id).order("created_at"),
+    db().from("app_assets").select("*").eq("app_id", id).order("display_order"),
     db().from("email_templates").select("*").eq("app_id", id),
     db().from("app_testing_config").select("*").eq("app_id", id).maybeSingle(),
   ]);
@@ -51,48 +51,11 @@ export default async function EditApp({
         <h2>App details</h2>
         <AppEditor app={app.data as AppRecord} />
       </section>
-      <section className="admin-panel">
-        <h2>Images</h2>
-        <p className="hint">
-          The first image appears as the app icon. Additional images form the
-          cover and preview gallery. Original proportions are preserved.
-        </p>
-        <div className="image-grid">
-          {images.data.map((image) => (
-            <div key={image.id}>
-              <img
-                src={`/media/${image.id}`}
-                alt={image.alt_text || app.data.name}
-              />
-              <ConfirmAction
-                action={removeImage}
-                fields={{ id: image.id }}
-                label="Remove image"
-                message="This removes the image from the app’s public presentation and queues its file for deletion."
-              />
-            </div>
-          ))}
-        </div>
-        {!images.data.length && <p>No images yet.</p>}
-        <form action={addImage} className="form-stack">
-          <input type="hidden" name="app_id" value={id} />
-          <label>
-            Image
-            <input
-              name="image"
-              type="file"
-              accept="image/png,image/jpeg,image/webp"
-              required
-            />
-          </label>
-          <label>
-            Image description
-            <input name="alt_text" maxLength={200} />
-          </label>
-          <p className="hint">PNG, JPEG, or WebP. Up to 3 MB per image.</p>
-          <button className="button primary">Upload image</button>
-        </form>
-      </section>
+      <AppMediaEditor
+        appId={id}
+        appName={app.data.name}
+        assets={images.data as AppAsset[]}
+      />
       <section className="admin-panel" id="email-templates">
         <h2>Email templates</h2>
         {(["verification", "invitation"] as const).map((kind) => (

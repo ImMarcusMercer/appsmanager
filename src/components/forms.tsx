@@ -1,10 +1,20 @@
 "use client";
-import { useActionState, useCallback, useEffect, useRef } from "react";
+import {
+  useActionState,
+  useCallback,
+  useEffect,
+  useRef,
+  useState,
+} from "react";
 import Link from "next/link";
 import Script from "next/script";
 import { login, register, signup } from "@/app/actions";
 import { useSecurityNonce } from "./security-nonce";
 import { ArrowUpRight, CheckCircle2, LoaderCircle } from "lucide-react";
+import {
+  turnstileErrorMessage,
+  type TurnstileAction,
+} from "@/lib/turnstile-policy";
 const initial = { ok: false, message: "" };
 type Turnstile = {
   render: (element: HTMLElement, options: Record<string, unknown>) => string;
@@ -16,8 +26,16 @@ declare global {
     turnstile?: Turnstile;
   }
 }
-export function Captcha({ resetKey }: { resetKey?: unknown }) {
+export function Captcha({
+  resetKey,
+  action,
+}: {
+  resetKey?: unknown;
+  action: TurnstileAction;
+}) {
   const nonce = useSecurityNonce();
+  const [error, setError] = useState("");
+  const previousState = useRef(resetKey);
   const container = useRef<HTMLDivElement>(null),
     widget = useRef<string | undefined>(undefined);
   const mount = useCallback(() => {
@@ -29,9 +47,19 @@ export function Captcha({ resetKey }: { resetKey?: unknown }) {
     ) {
       widget.current = window.turnstile.render(container.current, {
         sitekey: process.env.NEXT_PUBLIC_TURNSTILE_SITE_KEY,
+        action,
+        callback: () => setError(""),
+        "error-callback": (code: string) => {
+          setError(turnstileErrorMessage(code));
+          return true;
+        },
+        "expired-callback": () =>
+          setError("Security check expired. Please retry."),
+        "timeout-callback": () =>
+          setError("Security check timed out. Please retry."),
       });
     }
-  }, []);
+  }, [action]);
   useEffect(() => {
     mount();
     return () => {
@@ -42,6 +70,9 @@ export function Captcha({ resetKey }: { resetKey?: unknown }) {
     };
   }, [mount]);
   useEffect(() => {
+    if (previousState.current === resetKey) return;
+    previousState.current = resetKey;
+    setError("");
     if (widget.current !== undefined) window.turnstile?.reset(widget.current);
   }, [resetKey]);
   return process.env.NEXT_PUBLIC_TURNSTILE_SITE_KEY ? (
@@ -52,8 +83,30 @@ export function Captcha({ resetKey }: { resetKey?: unknown }) {
         src="https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit"
         strategy="afterInteractive"
         onReady={mount}
+        onError={() =>
+          setError(
+            "Security check could not load. Check your connection or browser extensions.",
+          )
+        }
       />
       <div ref={container} />
+      {error && (
+        <div role="status" className="error">
+          <p>{error}</p>
+          <button
+            className="text-link"
+            type="button"
+            onClick={() => {
+              setError("");
+              if (widget.current !== undefined)
+                window.turnstile?.reset(widget.current);
+              else mount();
+            }}
+          >
+            Retry security check
+          </button>
+        </div>
+      )}
     </>
   ) : null;
 }
@@ -97,7 +150,7 @@ export function RegistrationForm({
           <Link href="/privacy">privacy notice</Link>.
         </span>
       </label>
-      <Captcha resetKey={state} />
+      <Captcha resetKey={state} action="registration" />
       <button className="button primary" disabled={pending || state.ok}>
         {pending ? (
           <>
@@ -142,7 +195,7 @@ export function LoginForm() {
           maxLength={256}
         />
       </label>
-      <Captcha resetKey={state} />
+      <Captcha resetKey={state} action="signin" />
       <button className="button primary" disabled={pending}>
         {pending ? "Signing in…" : "Sign in"}
       </button>
@@ -185,7 +238,7 @@ export function SignupForm() {
           autoComplete="new-password"
         />
       </label>
-      <Captcha resetKey={state} />
+      <Captcha resetKey={state} action="signup" />
       <button className="button primary" disabled={pending || state.ok}>
         {pending ? "Creating account…" : "Create account"}
       </button>

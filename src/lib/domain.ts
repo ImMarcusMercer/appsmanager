@@ -38,6 +38,7 @@ export type AppAsset = {
   storage_path: string;
   alt_text: string;
   display_order: number;
+  kind: "logo" | "preview";
 };
 export type AppRecord = z.infer<typeof appInput> & {
   id: string;

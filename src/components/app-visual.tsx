@@ -1,6 +1,7 @@
 import { MapPin, UtensilsCrossed, Swords, Shapes } from "lucide-react";
 import type { AppRecord } from "@/lib/domain";
 import { MediaImage } from "./media-image";
+import { appLogo, appCover } from "@/lib/app-media";
 export function appTheme(app: Pick<AppRecord, "slug" | "name">) {
   const name = `${app.slug} ${app.name}`.toLowerCase();
   return name.includes("foodfind")
@@ -29,7 +30,7 @@ export function AppIcon({
   app: AppRecord;
   className?: string;
 }) {
-  const image = app.images?.[0];
+  const image = appLogo(app);
   return (
     <span className={`app-icon theme-${appTheme(app)} ${className}`}>
       {image ? (
@@ -46,7 +47,7 @@ export function AppIcon({
 }
 export function AppArtwork({ app }: { app: AppRecord }) {
   const theme = appTheme(app),
-    cover = app.images?.[1];
+    cover = appCover(app);
   if (cover)
     return (
       <div className={`product-art theme-${theme} uploaded-art`}>

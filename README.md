@@ -4,7 +4,7 @@ Deployment instructions: [VERCEL-DEPLOYMENT.md](VERCEL-DEPLOYMENT.md). Latest au
 
 ## The Discovery Experience
 
-The public site uses a forest-green editorial design with an ecosystem hero, themed app artwork, live catalog search/category/availability filters, responsive product pages, early-access registration, and an account center. Uploaded first images are presented as contained app icons; additional images form covers and galleries. Missing images use abstract artwork, not fabricated screenshots. Account registration history is shown only when the signed-in account's email ownership is verified; unverified development accounts see a discovery-oriented empty state. Admin pages retain all role/MFA checks and add exact overview counts, searchable app management, app-specific registrations, and native confirmation dialogs for destructive actions.
+The public site uses a forest-green editorial design with an ecosystem hero, themed app artwork, live catalog search/category/availability filters, responsive product pages, early-access registration, and an account center. App logos and preview images have separate upload sections. Logos appear as app icons; the first preview is used as the cover, falling back to the logo when no previews exist. Only previews appear in the gallery. Missing images use abstract artwork, not fabricated screenshots. Account registration history is shown only when the signed-in account's email ownership is verified; unverified development accounts see a discovery-oriented empty state. Admin pages retain all role/MFA checks and add exact overview counts, searchable app management, app-specific registrations, and native confirmation dialogs for destructive actions.
 
 Colors, type, spacing, surfaces, and motion live in `src/app/globals.css`. Motion respects `prefers-reduced-motion`; image loading uses real media skeletons. UI components remain in `src/components/`. No runtime dependency was added for the redesign.
 
@@ -52,9 +52,9 @@ Supabase-backed administrators must enroll and verify a TOTP authenticator at `/
 
 ## App Management
 
-- **Add app**: app name, full description, optional image, short description, slug, category, status, publication, and registration availability. Short description and slug are generated when left blank.
+- **Add app**: app name, full description, separate optional logo and preview uploads, short description, slug, category, status, publication, and registration availability. Short description and slug are generated when left blank.
 - **Edit app**: update details, publish/unpublish, add/remove images, set the Google Play testing URL.
-- **Images**: PNG, JPEG, or WebP, up to 3 MB and 4096 × 4096 pixels. Upload one at a time; gallery supports multiple images. Images are fully decoded, stripped of metadata, and re-encoded to WebP with processing limits. Draft images require verified administrator access. Metadata changes and audit records commit together. File removal uses a durable cleanup queue if storage deletion fails.
+- **Logos and preview images**: PNG, JPEG, or WebP, up to 3 MB and 4096 × 4096 pixels. Upload one at a time; gallery supports multiple images. Images are fully decoded, stripped of metadata, and re-encoded to WebP with processing limits. Draft images require verified administrator access. Metadata changes and audit records commit together. File removal uses a durable cleanup queue if storage deletion fails.
 - **Email templates**: separate verification and invitation templates for every app, with a live plain-text preview. Supported variables: `{{app_name}}`, `{{email}}`, `{{verification_url}}`, `{{testing_url}}`, `{{withdrawal_url}}`. Required action and withdrawal links cannot be omitted. Changes affect messages that have not been snapshotted for their first send attempt.
 - **Registrations**: each app has a private, paginated list with status filtering, approvals, rejections, and access/removal confirmations.
 - **Export CSV**: download all registrations with status and date, or an approved Play tester email list. Full CSV protects spreadsheet formula prefixes. Play-list export includes approved/added/invited addresses and excludes formula-prefixed addresses, which must be reviewed manually.
@@ -73,8 +73,8 @@ Queue processing uses atomic claims, leases, bounded batches, frozen payloads an
 
 ## Supabase and Vercel deployment
 
-1. Create separate Production and Preview Supabase projects and run migrations `001_portal.sql` through `008_least_privilege.sql` in filename order. Existing installations apply only unapplied migrations; never rerun `001`. Migrations `007` and `008` harden Storage policies and table grants. Local development applies its database migrations automatically; Storage migrations `003` and `007` are Supabase-only. Optionally run `supabase/seed.sql` to create the three test apps; the seed does not replace existing apps.
-2. Copy `.env.example` to `.env.local` and fill in Supabase URL, publishable key, server secret key, and `NEXT_PUBLIC_SITE_URL`. The app switches to Supabase when a Supabase URL is configured. Local mode is disabled on Vercel and in all production builds.
+1. Create separate Production and Preview Supabase projects and run migrations `001_portal.sql` through `009_app_media_roles.sql` in filename order. Existing installations apply only unapplied migrations; never rerun `001`. Migrations `007` and `008` harden Storage policies and table grants. Local development applies its database migrations automatically; Storage migrations `003` and `007` are Supabase-only. Optionally run `supabase/seed.sql` to create the three test apps; the seed does not replace existing apps.
+2. Copy `.env.example` to `.env.local` if you do not already have local configuration, then fill in the variables described in `VERCEL-DEPLOYMENT.md`. The app switches to Supabase when a Supabase URL is configured. Local mode is disabled on Vercel and in all production builds. If both `.env.local` and `.env` define a variable, `.env.local` takes precedence.
 3. Enable email/password signup with email confirmation in Supabase Auth, configure sending and login rate limits, and allow `${SITE_URL}/auth/callback` as a redirect. Add users through normal signup; grant an administrator through trusted SQL using their Auth ID:
 
 ```sql

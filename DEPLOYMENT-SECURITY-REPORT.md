@@ -12,7 +12,7 @@ Live Supabase credentials were subsequently found in the example environment tem
 
 Completed a source, dependency, SQL-permission and local runtime security review and patched the confirmed issues below. Vercel configuration, environment validation, deployment exclusions and launch instructions are prepared. No critical vulnerability or admin authorization bypass was demonstrated. This does not certify the system free of vulnerabilities or establish the security of unconnected hosted services.
 
-**Deployment status: repository prepared; hosted setup and integration verification remain required.** No live Vercel deployment, Supabase migration, provider configuration or external email delivery was performed. Only `.env.example` is present; hosted credentials are not configured. The workspace has no Git repository. Real local application content and registrations were preserved; temporary smoke fixtures were removed.
+**Deployment status: repository prepared; hosted setup and integration verification remain required.** No live Vercel deployment, Supabase migration, provider configuration or external email delivery was performed. Hosted credentials and service settings were not validated by this review. The workspace has no Git repository. Real local application content and registrations were preserved; temporary smoke fixtures were removed.
 
 ## Findings and patches
 

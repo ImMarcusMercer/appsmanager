@@ -27,7 +27,18 @@ export function AppEditor({ app }: { app?: AppRecord }) {
       </label>
       {!app && (
         <label>
-          Image (optional)
+          App logo (optional)
+          <input
+            name="logo"
+            type="file"
+            accept="image/png,image/jpeg,image/webp"
+          />
+          <span className="hint">PNG, JPEG, or WebP. Up to 3 MB.</span>
+        </label>
+      )}
+      {!app && (
+        <label>
+          Preview image (optional)
           <input
             name="image"
             type="file"

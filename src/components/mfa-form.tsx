@@ -17,7 +17,7 @@ export function MfaForm() {
     <div>
       {!setup.factorId ? (
         <form action={start} className="form-stack">
-          <Captcha resetKey={setup} />
+          <Captcha resetKey={setup} action="mfa" />
           <button className="button primary" disabled={pending}>
             {pending ? "Loading…" : "Set up or verify authenticator"}
           </button>
@@ -54,7 +54,7 @@ export function MfaForm() {
                 required
               />
             </label>
-            <Captcha resetKey={verification} />
+            <Captcha resetKey={verification} action="mfa" />
             <button className="button primary" disabled={verifying}>
               {verifying ? "Verifying…" : "Verify access"}
             </button>

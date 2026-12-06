@@ -237,7 +237,7 @@ async function main() {
   })
     .png()
     .toBuffer();
-  response = await submit(edit, 'name="image"', {
+  response = await submit(edit, 'name="kind" value="logo"', {
     app_id: appId,
     image: new File([png], "test.png", { type: "image/png" }),
     alt_text: "Temporary image",
@@ -246,7 +246,23 @@ async function main() {
   const withImage = await (await page(`/apps/smoke-${suffix}`, false)).text();
   const media = /src="(\/media\/[a-f0-9-]+)"/.exec(withImage)?.[1];
   assert.ok(media);
+  assert.ok(!withImage.includes("A closer look"), "Logo must not be listed as a preview");
   assert.equal((await page(media, false)).status, 200);
+  response = await submit(edit, 'name="kind" value="preview"', {
+    app_id: appId,
+    image: new File([png], "preview.png", { type: "image/png" }),
+    alt_text: "Temporary preview",
+  });
+  assert.equal(response.status, 200);
+  const withPreview = await (await page(`/apps/smoke-${suffix}`, false)).text();
+  assert.ok(withPreview.includes("A closer look"));
+  const gallery = /<div class="detail-gallery">([\s\S]*?)<\/div>/.exec(withPreview)?.[1];
+  assert.ok(gallery, "Preview gallery must be rendered");
+  const previewSources = [...new Set([...gallery.matchAll(/src="(\/media\/[a-f0-9-]+)"/g)].map(match => match[1]))];
+  assert.equal(previewSources.length, 1, "Only the preview belongs in the gallery");
+  assert.ok(!previewSources.includes(media), "The logo must stay outside the gallery");
+  const previewMedia = previewSources.find(src => src !== media)!;
+  assert.equal((await page(previewMedia, false)).status, 200);
   response = await submit(edit, 'name="name"', {
     name: "Smoke Test",
     slug: `smoke-${suffix}`,
@@ -258,8 +274,9 @@ async function main() {
   assert.equal(response.status, 303);
   assert.equal((await page(`/apps/smoke-${suffix}`, false)).status, 404);
   assert.equal((await page(media, false)).status, 404);
+  assert.equal((await page(previewMedia, false)).status, 404);
   assert.equal((await page(media)).status, 200);
-  console.log("PASS: image upload, app details, and draft image authorization");
+  console.log("PASS: separate logo/preview uploads, logo cover fallback, gallery and draft media authorization");
   const withdrawalToken=/registration\/withdraw\?token=([a-f0-9]{64})/.exec(outbox)?.[1];
   assert.ok(withdrawalToken);
   response=await submit('/registration/withdraw?token='+withdrawalToken,'name="token"',{token:withdrawalToken,action:'withdraw'},false);

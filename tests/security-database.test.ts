@@ -15,6 +15,7 @@ test("security migration preserves valid links, logs atomically, and limits reta
       "005_privacy_delete.sql",
       "006_admin_overview.sql",
       "008_least_privilege.sql",
+      "009_app_media_roles.sql",
     ])
       await pg.exec(
         (await readFile("supabase/migrations/" + migration, "utf8")).replace(

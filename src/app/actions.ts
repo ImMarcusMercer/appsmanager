@@ -7,7 +7,13 @@ import { templateInput } from "@/lib/email-templates";
 import { localMode } from "@/lib/local-database";
 import { deleteImageFile, uploadImage } from "@/lib/images";
 import { appInput, registrationInput } from "@/lib/domain";
-import { guardSubmission, hash, siteUrl, token } from "@/lib/security";
+import {
+  guardSubmission,
+  hash,
+  siteUrl,
+  token,
+  SubmissionSecurityError,
+} from "@/lib/security";
 export type FormState = { ok: boolean; message: string };
 export async function register(
   _previous: FormState,
@@ -88,10 +94,13 @@ export async function login(
         .trim()
         .toLowerCase(),
     );
-  } catch {
+  } catch (error) {
     return {
       ok: false,
-      message: "Complete the security check or try again later.",
+      message:
+        error instanceof SubmissionSecurityError
+          ? error.message
+          : "Complete the security check or try again later.",
     };
   }
   const email = z.email().safeParse(form.get("email")),
@@ -147,10 +156,13 @@ export async function signup(
       "signup",
       value.data.email,
     );
-  } catch {
+  } catch (error) {
     return {
       ok: false,
-      message: "Complete the security check or try again later.",
+      message:
+        error instanceof SubmissionSecurityError
+          ? error.message
+          : "Complete the security check or try again later.",
     };
   }
   const { data, error } = await (
@@ -246,10 +258,14 @@ export async function saveApp(form: FormData) {
           "Unable to save app. Check that the slug is unique.",
         ),
     );
-  const image = form.get("image");
-  if (image instanceof File && image.size > 0) {
+  for (const [field, kind] of [
+    ["logo", "logo"],
+    ["image", "preview"],
+  ] as const) {
+    const image = form.get(field);
+    if (!(image instanceof File) || image.size === 0) continue;
     try {
-      await uploadImage(data.id, image, result.data.name, user.id);
+      await uploadImage(data.id, image, result.data.name, user.id, kind);
     } catch (e) {
       redirect(
         `/admin/apps/${data.id}?notice=${encodeURIComponent("App saved. " + (e instanceof Error ? e.message : "Image upload failed."))}`,
@@ -287,6 +303,7 @@ export async function saveTemplate(form: FormData) {
 export async function addImage(form: FormData) {
   const user = await admin();
   const id = z.uuid().parse(form.get("app_id"));
+  const kind = z.enum(["logo", "preview"]).parse(form.get("kind") ?? "preview");
   const image = form.get("image");
   if (!(image instanceof File) || image.size === 0)
     redirect(`/admin/apps/${id}?notice=Choose%20an%20image`);
@@ -302,6 +319,7 @@ export async function addImage(form: FormData) {
       image,
       String(form.get("alt_text") || app.name).slice(0, 200),
       user.id,
+      kind,
     );
   } catch (e) {
     redirect(

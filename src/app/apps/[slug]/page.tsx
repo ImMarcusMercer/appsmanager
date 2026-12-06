@@ -13,6 +13,7 @@ import { apps } from "@/lib/catalog";
 import { identity } from "@/lib/supabase";
 import { RegistrationForm } from "@/components/forms";
 import { AppIcon, AppArtwork, appTheme } from "@/components/app-visual";
+import { appPreviews } from "@/lib/app-media";
 import { AppCard } from "@/components/catalog";
 export const dynamic = "force-dynamic";
 export async function generateMetadata({
@@ -35,7 +36,7 @@ export default async function AppDetail({
   if (!app) notFound();
   const user = await identity();
   const related = catalog.filter((a) => a.id !== app.id).slice(0, 2),
-    screenshots = app.images?.slice(1) ?? [],
+    screenshots = appPreviews(app),
     download = app.package_name && app.status === "Released";
   return (
     <div className={`product-page theme-${appTheme(app)}`}>

@@ -11,6 +11,7 @@ export async function uploadImage(
   file: File,
   alt: string,
   adminId: string,
+  kind: "logo" | "preview" = "preview",
 ) {
   if (file.size > 3 * 1024 * 1024)
     throw new Error("Images must be 3 MB or smaller.");
@@ -31,11 +32,12 @@ export async function uploadImage(
     if (error)
       throw new Error("Image upload failed. Check Storage configuration.");
   }
-  const { error } = await db().rpc("admin_mutate", {
+  const { error } = await db().rpc("admin_add_asset", {
     p_admin: adminId,
-    p_operation: "add_image",
-    p_id: appId,
-    p_data: { storage_path: storagePath, alt_text: alt },
+    p_app: appId,
+    p_storage_path: storagePath,
+    p_alt: alt,
+    p_kind: kind,
   });
   if (error) {
     await deleteImageFile(storagePath);

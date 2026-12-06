@@ -4,7 +4,7 @@ The source is prepared for deployment. No hosted project has been provisioned or
 
 ## 1. Supabase
 
-Use separate Supabase projects for Production and Preview. In each project's trusted SQL Editor, apply migrations `001_portal.sql` through `008_least_privilege.sql` in filename order, exactly once. Existing installations apply only unapplied migrations. `007_storage_access.sql` requires Supabase's real `storage.objects` table; it is intentionally skipped by the local backend. `008_least_privilege.sql` removes excess inherited table grants. Back up an existing production database before migrations.
+Use separate Supabase projects for Production and Preview. In each project's trusted SQL Editor, apply migrations `001_portal.sql` through `009_app_media_roles.sql` in filename order, exactly once. Existing installations apply only unapplied migrations. `007_storage_access.sql` requires Supabase's real `storage.objects` table; it is intentionally skipped by the local backend. `008_least_privilege.sql` removes excess inherited table grants. Back up an existing production database before migrations.
 
 Optionally run `supabase/seed.sql` in a new project to create the three test apps. Do not import `.data/` or local test credentials. Add production app content/images through the admin interface.
 
@@ -48,13 +48,23 @@ The Next.js configuration rejects missing/unsafe deployment settings before a Ve
 
 `.vercelignore` excludes private local files from uploads. Next.js tracing also excludes `.data/`, `.env*` and `.vercel/`; every build checks the generated trace manifests and fails if those paths are included. Do not deploy old prebuilt artifacts from before this patch.
 
+## Turnstile existing widget
+
+The project uses existing widget sitekey `0x4AAAAAAGgna2yGpyRasjjr`. Set `NEXT_PUBLIC_TURNSTILE_SITE_KEY` to that public value in Vercel and `TURNSTILE_SECRET_KEY` to its matching secret. Keep the secret server-only. The canonical production origin is `https://find-ph.vercel.app`; set `NEXT_PUBLIC_SITE_URL` accordingly. Cloudflare's saved widget Hostnames must include `find-ph.vercel.app`, and Managed mode is supported. Local testing with the real widget additionally requires a local hostname in the widget settings, but the production backend accepts only the hostname from its own canonical origin.
+
+The forms bind tokens to `registration`, `signin`, `signup`, or `mfa`. The existing Server Action gates check strict Siteverify success, that exact action and the deployment's exact hostname before continuing. Invalid/missing/oversized tokens, failed HTTP responses and network/JSON failures are rejected. Each active form owns its widget ID, resets consumed tokens after submission results, and offers a retry with readable errors on challenge failure.
+
+Changing a public sitekey in Vercel requires a rebuild/redeploy. Deploy frontend and backend action checks together. After deployment, test a fresh challenge and one successful protected submission, then confirm replay rejection using the same token. Automated tests mock provider responses and do not establish live widget/domain/secret correctness. Cloudflare's token-reuse checks can take time to converge; allow at least five seconds before a replay test. No new widget was created or secret retrieved/rotated by this integration update. No Wrangler installation or Cloudflare account-level update was performed.
+
+Server logs use `submission_security_rejected` with only the form scope and a safe reason: for example `origin_mismatch`, `quota_database_error`, `quota_exceeded`, `siteverify_invalid-input-secret`, `action_mismatch`, or `hostname_mismatch`. They never include submitted credentials, email addresses, tokens, secret values, or raw provider responses. A successful browser challenge can still be rejected by these server-side controls. If the auth callback redirects to a different domain, correct `NEXT_PUBLIC_SITE_URL` in Vercel and redeploy; keep origin verification enabled.
+
 ## Gmail setup
 
 Enable Google 2-Step Verification, then create an [App Password](https://myaccount.google.com/apppasswords) named FIND. Some account policies disable App Passwords; check your Google account/Workspace administrator if the option is unavailable. Store it as `GMAIL_APP_PASSWORD`; spaces in Google's grouped display are accepted and removed. Use the same address as `GMAIL_USER`. FIND sends as `FIND <GMAIL_USER>` through `smtp.gmail.com:465` with certificate-verified TLS. No custom domain or Resend account is required. Remove obsolete `RESEND_API_KEY` and `EMAIL_FROM` variables from Vercel.
 
 Supabase Auth sends account-confirmation messages separately from FIND's registration/invitation queue. To send those through Gmail too, configure Supabase Auth custom SMTP: host `smtp.gmail.com`, port `465`, username your Gmail address, password the App Password, sender email that same address, sender name FIND. Verify account-confirmation delivery separately.
 
-Gmail enforces account sending limits and can reject automated sign-ins. Monitor failed jobs and Gmail account security notices. Gmail SMTP has no idempotency key: uncertain delivery is held for review rather than automatically resent. Check Gmail Sent and the recipient before manually retrying. Never simply clear the `gmail-attempt:` marker on a job that might already have been sent. Existing migrations 001 through 008 remain sufficient; no schema migration is added for this change. Local development without Supabase still uses its outbox and sends no real mail.
+Gmail enforces account sending limits and can reject automated sign-ins. Monitor failed jobs and Gmail account security notices. Gmail SMTP has no idempotency key: uncertain delivery is held for review rather than automatically resent. Check Gmail Sent and the recipient before manually retrying. Never simply clear the `gmail-attempt:` marker on a job that might already have been sent. Gmail itself needs no extra schema migration; app logo/preview separation requires migration 009. Local development without Supabase still uses its outbox and sends no real mail.
 
 ## 3. Email scheduling — required before accepting registrations
 
@@ -91,3 +101,7 @@ Set `AUDIT_BASE_URL` to your deployed HTTPS origin and run `npm run security:htt
 
 - [Google App Passwords](https://support.google.com/accounts/answer/185833)
 - [Supabase custom SMTP](https://supabase.com/docs/guides/auth/auth-smtp)
+
+## App logos and previews
+
+Apply `supabase/migrations/009_app_media_roles.sql` before deploying the separate-media UI. Existing installations apply only migration 009 if 001 through 008 are already applied. The migration preserves the former first image of each app as its logo; remaining images become previews. New apps offer separate logo and preview uploads, and existing apps have separate management sections. Replacing a logo is audited atomically and queues its old file for deletion. Cover selection is first preview, then logo, then fallback artwork. Local development applies migration 009 automatically when its embedded backend starts.
